@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherBot AI - Live Weather Data</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 500px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chat-header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .chat-header .status {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .weather-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 2em;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-wrap: break-word;
+        }
+
+        .message.bot .message-bubble {
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            color: #1565c0;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .weather-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .weather-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .forecast-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .forecast-item:last-child {
+            border-bottom: none;
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: #4CAF50;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px 16px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: inline-block;
+            animation: typing 1.5s infinite;
+        }
+
+        @keyframes typing {
+            0%, 20% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .quick-btn {
+            background: rgba(76, 175, 80, 0.1);
+            border: 1px solid #4CAF50;
+            color: #4CAF50;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-btn:hover {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .error-message {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid #ffc107;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            color: #856404;
+        }
+
+        .api-setup {
+            background: rgba(33, 150, 243, 0.1);
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            color: #1565C0;
+        }
+
+        .location-btn {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s;
+        }
+
+        .location-btn:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>WeatherBot AI</h1>
+            <div class="status">Live Weather Data • API Powered</div>
+            <div class="weather-icon">🌤️</div>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-bubble">
+                    Hello! I'm WeatherBot with live weather data! 🌦️<br><br>
+                    
+                    <div class="api-setup">
+                        <strong>🔑 API Setup Required</strong><br>
+                        To get live weather data, you'll need a free API key from OpenWeatherMap:<br>
+                        1. Visit <a href="https://openweathermap.org/api" target="_blank">openweathermap.org/api</a><br>
+                        2. Sign up for free<br>
+                        3. Get your API key<br>
+                        4. Enter it below when prompted<br><br>
+                        <em>For now, I'll demonstrate with sample data!</em>
+                    </div>
+                    
+                    Try asking me about weather in any city worldwide!
+                    
+                    <div class="quick-actions">
+                        <button class="quick-btn" onclick="sendQuickMessage('Weather in London')">London Weather</button>
+                        <button class="quick-btn" onclick="sendQuickMessage('New York forecast')">NYC Forecast</button>
+                        <button class="location-btn" onclick="requestLocation()">📍 My Location</button>
+                        <button class="quick-btn" onclick="promptForApiKey()">🔑 Add API Key</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            WeatherBot is fetching weather data<span class="typing-dots">...</span>
+        </div>
+        
+        <div class="chat-input">
+            <div class="input-container">
+                <input type="text" class="input-field" id="messageInput" placeholder="Ask about weather in any city..." onkeypress="handleKeyPress(event)">
+                <button class="send-btn" onclick="sendMessage()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // OpenWeatherMap API configuration
+        let API_KEY = ''; // User will need to add their own API key
+        const BASE_URL = 'https://api.openweathermap.org/data/2.5';
+        
+        // Sample weather data for demonstration (when API key is not available)
+        const sampleWeatherData = {
+            'london': {
+                name: 'London',
+                main: { temp: 15, feels_like: 13, humidity: 75, pressure: 1013 },
+                weather: [{ main: 'Clouds', description: 'overcast clouds', icon: '04d' }],
+                wind: { speed: 3.2 },
+                visibility: 10000
+            },
+            'new york': {
+                name: 'New York',
+                main: { temp: 22, feels_like: 24, humidity: 45, pressure: 1018 },
+                weather: [{ main: 'Clear', description: 'clear sky', icon: '01d' }],
+                wind: { speed: 2.1 },
+                visibility: 16000
+            },
+            'tokyo': {
+                name: 'Tokyo',
+                main: { temp: 18, feels_like: 19, humidity: 85, pressure: 1008 },
+                weather: [{ main: 'Rain', description: 'light rain', icon: '10d' }],
+                wind: { speed: 4.1 },
+                visibility: 8000
+            }
+        };
+
+        // AI response patterns
+        const responses = {
+            greetings: [
+                "Hello! I can get live weather data for any city. Which location interests you? 🌤️",
+                "Hi there! Ask me about current weather or forecasts for any city worldwide! ⛅",
+                "Hey! Ready to check some real weather data? 🌦️"
+            ],
+            locationRequest: "Please tell me which city you'd like weather information for, or click 'My Location' to use GPS!",
+            apiKeyMissing: "To get live weather data, I need an OpenWeatherMap API key. For now, I'll show you sample data!",
+            unknown: [
+                "I can help with weather information! Try asking about a specific city or weather conditions.",
+                "Ask me about current weather, forecasts, or weather conditions in any city!",
+                "Let me help you with weather data - which city would you like to know about?"
+            ]
+        };
+
+        function addMessage(message, isUser = false) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.innerHTML = message;
+            
+            messageDiv.appendChild(bubble);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTyping() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+
+        function hideTyping() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function getWeatherIcon(iconCode) {
+            const iconMap = {
+                '01d': '☀️', '01n': '🌙',
+                '02d': '⛅', '02n': '☁️',
+                '03d': '☁️', '03n': '☁️',
+                '04d': '☁️', '04n': '☁️',
+                '09d': '🌧️', '09n': '🌧️',
+                '10d': '🌦️', '10n': '🌧️',
+                '11d': '⛈️', '11n': '⛈️',
+                '13d': '🌨️', '13n': '🌨️',
+                '50d': '🌫️', '50n': '🌫️'
+            };
+            return iconMap[iconCode] || '🌤️';
+        }
+
+        function generateWeatherCard(data) {
+            const icon = data.weather ? getWeatherIcon(data.weather[0].icon) : '🌤️';
+            const temp = Math.round(data.main.temp);
+            const feelsLike = Math.round(data.main.feels_like);
+            const description = data.weather ? data.weather[0].description : 'N/A';
+            const humidity = data.main.humidity;
+            const pressure = data.main.pressure;
+            const windSpeed = Math.round(data.wind.speed * 3.6); // Convert m/s to km/h
+            const visibility = Math.round(data.visibility / 1000); // Convert to km
+
+            return `
+                <div class="weather-card">
+                    <div class="weather-info">
+                        <strong>${data.name}</strong>
+                        <span>${icon} ${description}</span>
+                    </div>
+                    <div class="weather-info">
+                        <span>Temperature:</span>
+                        <span>${temp}°C (feels like ${feelsLike}°C)</span>
+                    </div>
+                    <div class="weather-info">
+                        <span>Humidity:</span>
+                        <span>${humidity}%</span>
+                    </div>
+                    <div class="weather-info">
+                        <span>Wind Speed:</span>
+                        <span>${windSpeed} km/h</span>
+                    </div>
+                    <div class="weather-info">
+                        <span>Pressure:</span>
+                        <span>${pressure} hPa</span>
+                    </div>
+                    <div class="weather-info">
+                        <span>Visibility:</span>
+                        <span>${visibility} km</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function fetchWeatherData(city) {
+            if (!API_KEY) {
+                // Use sample data when API key is not available
+                const sampleData = sampleWeatherData[city.toLowerCase()];
+                if (sampleData) {
+                    return sampleData;
+                } else {
+                    throw new Error('Sample data not available for this city. Please add an API key for live data.');
+                }
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}/weather?q=${city}&appid=${API_KEY}&units=metric`);
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        throw new Error('Invalid API key. Please check your OpenWeatherMap API key.');
+                    } else if (response.status === 404) {
+                        throw new Error(`City "${city}" not found. Please check the spelling.`);
+                    } else {
+                        throw new Error(`Weather service error: ${response.status}`);
+                    }
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Weather API Error:', error);
+                throw error;
+            }
+        }
+
+        async function fetchForecastData(city) {
+            if (!API_KEY) {
+                return generateSampleForecast(city);
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}/forecast?q=${city}&appid=${API_KEY}&units=metric&cnt=5`);
+                
+                if (!response.ok) {
+                    throw new Error(`Forecast service error: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Forecast API Error:', error);
+                throw error;
+            }
+        }
+
+        function generateSampleForecast(city) {
+            return {
+                city: { name: city },
+                list: [
+                    { main: { temp: 20 }, weather: [{ description: 'sunny', icon: '01d' }], dt_txt: 'Today' },
+                    { main: { temp: 18 }, weather: [{ description: 'partly cloudy', icon: '02d' }], dt_txt: 'Tomorrow' },
+                    { main: { temp: 15 }, weather: [{ description: 'light rain', icon: '10d' }], dt_txt: 'Day 3' },
+                    { main: { temp: 17 }, weather: [{ description: 'cloudy', icon: '04d' }], dt_txt: 'Day 4' },
+                    { main: { temp: 22 }, weather: [{ description: 'clear sky', icon: '01d' }], dt_txt: 'Day 5' }
+                ]
+            };
+        }
+
+        function generateForecastCard(data) {
+            let forecastHtml = `
+                <div class="weather-card">
+                    <strong>5-Day Forecast for ${data.city.name}:</strong>
+            `;
+            
+            data.list.forEach((item, index) => {
+                const icon = getWeatherIcon(item.weather[0].icon);
+                const temp = Math.round(item.main.temp);
+                const desc = item.weather[0].description;
+                const day = index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : `Day ${index + 1}`;
+                
+                forecastHtml += `
+                    <div class="forecast-item">
+                        <span>${day}</span>
+                        <span>${icon} ${temp}°C - ${desc}</span>
+                    </div>
+                `;
+            });
+            
+            forecastHtml += '</div>';
+            return forecastHtml;
+        }
+
+        function extractCityFromMessage(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Common patterns for city extraction
+            const patterns = [
+                /weather in (.+?)(?:\s|$)/,
+                /(.+?) weather/,
+                /weather for (.+?)(?:\s|$)/,
+                /forecast for (.+?)(?:\s|$)/,
+                /(.+?) forecast/,
+                /temperature in (.+?)(?:\s|$)/,
+                /how is (.+?)(?:\s|$)/
+            ];
+            
+            for (const pattern of patterns) {
+                const match = lowerMessage.match(pattern);
+                if (match && match[1]) {
+                    return match[1].trim();
+                }
+            }
+            
+            // If no pattern matches, assume the entire message is a city name (after removing common words)
+            const cleanedMessage = lowerMessage
+                .replace(/\b(weather|forecast|temperature|current|now|today|tomorrow)\b/g, '')
+                .trim();
+            
+            return cleanedMessage || null;
+        }
+
+        async function processMessage(message) {
+            const lowerMessage = message.toLowerCase();
+            
+            // Greetings
+            if (lowerMessage.match(/^(hi|hello|hey|good morning|good afternoon|good evening)/)) {
+                return responses.greetings[Math.floor(Math.random() * responses.greetings.length)];
+            }
+            
+            // API key related
+            if (lowerMessage.includes('api key') || lowerMessage.includes('setup')) {
+                return `
+                    <div class="api-setup">
+                        <strong>🔑 API Setup Instructions:</strong><br>
+                        1. Visit <a href="https://openweathermap.org/api" target="_blank">openweathermap.org/api</a><br>
+                        2. Sign up for a free account<br>
+                        3. Go to your API keys section<br>
+                        4. Copy your API key<br>
+                        5. Click the "Add API Key" button to enter it<br><br>
+                        <em>Free tier includes 1,000 API calls per day!</em>
+                    </div>
+                `;
+            }
+            
+            // Extract city name from message
+            const cityName = extractCityFromMessage(message);
+            
+            if (cityName) {
+                try {
+                    if (lowerMessage.includes('forecast') || lowerMessage.includes('prediction')) {
+                        // Forecast request
+                        const forecastData = await fetchForecastData(cityName);
+                        return `Here's the 5-day forecast:${generateForecastCard(forecastData)}`;
+                    } else {
+                        // Current weather request
+                        const weatherData = await fetchWeatherData(cityName);
+                        const apiStatus = API_KEY ? '🟢 Live Data' : '🟡 Sample Data';
+                        return `Current weather (${apiStatus}):${generateWeatherCard(weatherData)}`;
+                    }
+                } catch (error) {
+                    return `
+                        <div class="error-message">
+                            <strong>⚠️ Error:</strong> ${error.message}
+                            ${!API_KEY ? '<br><br>💡 Add your API key for live weather data!' : ''}
+                        </div>
+                    `;
+                }
+            }
+            
+            // General weather questions
+            if (lowerMessage.includes('weather') || lowerMessage.includes('temperature') || lowerMessage.includes('forecast')) {
+                return responses.locationRequest;
+            }
+            
+            // Default response
+            return responses.unknown[Math.floor(Math.random() * responses.unknown.length)];
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, true);
+            input.value = '';
+            
+            showTyping();
+            
+            try {
+                const response = await processMessage(message);
+                hideTyping();
+                addMessage(response);
+            } catch (error) {
+                hideTyping();
+                addMessage(`
+                    <div class="error-message">
+                        <strong>⚠️ Error:</strong> Unable to process your request. Please try again.
+                    </div>
+                `);
+            }
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function promptForApiKey() {
+            const apiKey = prompt(`Enter your OpenWeatherMap API key:
+
+1. Visit https://openweathermap.org/api
+2. Sign up for free
+3. Get your API key
+4. Paste it here
+
+Your API key:`);
+            
+            if (apiKey && apiKey.trim()) {
+                API_KEY = apiKey.trim();
+                addMessage('✅ API key added successfully! Now you can get live weather data from anywhere in the world!', false);
+                
+                // Update header to show live status
+                document.querySelector('.chat-header .status').textContent = 'Live Weather Data • API Connected ✅';
+            }
+        }
+
+        function requestLocation() {
+            if (!navigator.geolocation) {
+                addMessage('❌ Geolocation is not supported by this browser.', false);
+                return;
+            }
+            
+            addMessage('📍 Requesting your location...', false);
+            
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    try {
+                        showTyping();
+                        let weatherData;
+                        
+                        if (API_KEY) {
+                            const response = await fetch(`${BASE_URL}/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`);
+                            weatherData = await response.json();
+                        } else {
+                            // Use sample data for demo
+                            weatherData = sampleWeatherData['london']; // Default sample
+                            weatherData.name = 'Your Location (Sample)';
+                        }
+                        
+                        hideTyping();
+                        const apiStatus = API_KEY ? '🟢 Live Data' : '🟡 Sample Data';
+                        addMessage(`Weather at your location (${apiStatus}):${generateWeatherCard(weatherData)}`, false);
+                        
+                    } catch (error) {
+                        hideTyping();
+                        addMessage('❌ Unable to fetch weather for your location. Please try entering a city name.', false);
+                    }
+                },
+                (error) => {
+                    let errorMessage = '❌ ';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMessage += 'Location access denied. Please allow location access and try again.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMessage += 'Location information unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMessage += 'Location request timed out.';
+                            break;
+                        default:
+                            errorMessage += 'An unknown error occurred while retrieving location.';
+                            break;
+                    }
+                    addMessage(errorMessage, false);
+                }
+            );
+        }
+
+        // Auto-focus input on load
+        window.onload = function() {
+            document.getElementById('messageInput').focus();
+        };
+    </script>
+</body>
+</html>
